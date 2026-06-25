@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TWSE 券商分點進出查詢</title>
+  <meta name="description" content="台灣證券交易所券商分點買賣進出查詢工具，輸入股票代碼即可查詢當日分點資料" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 背景粒子 -->
+  <div class="bg-particles" id="bgParticles"></div>
+
+  <!-- 頂部導覽 -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <div class="brand-icon">📊</div>
+      <span class="brand-name">TWSE 分點追蹤器</span>
+    </div>
+    <div class="navbar-status" id="serverStatus">
+      <span class="status-dot"></span>
+      <span class="status-text">連線中...</span>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- 查詢面板 -->
+    <section class="query-panel glass-card">
+      <div class="panel-header">
+        <h1 class="panel-title">券商分點進出查詢</h1>
+        <p class="panel-subtitle">輸入股票代碼查詢當日券商買賣分點資料</p>
+      </div>
+
+      <div class="query-form">
+        <!-- 股票代碼輸入 -->
+        <div class="form-group">
+          <label class="form-label" for="stockInput">股票代碼</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔍</span>
+            <input
+              type="text"
+              id="stockInput"
+              class="form-input"
+              placeholder="例：2330 (台積電)"
+              maxlength="6"
+              autocomplete="off"
+            />
+          </div>
+          <!-- 快速選擇 -->
+          <div class="quick-stocks">
+            <span class="quick-label">常用：</span>
+            <button class="quick-btn" data-code="2330">台積電</button>
+            <button class="quick-btn" data-code="2317">鴻海</button>
+            <button class="quick-btn" data-code="2454">聯發科</button>
+            <button class="quick-btn" data-code="2382">廣達</button>
+            <button class="quick-btn" data-code="2412">中華電</button>
+          </div>
+        </div>
+
+        <!-- 驗證碼區域 -->
+        <div class="form-group captcha-group" style="display:none">
+          <label class="form-label">驗證碼</label>
+          <div class="captcha-wrapper">
+            <!-- 驗證碼圖片 -->
+            <div class="captcha-image-box" id="captchaBox">
+              <div class="captcha-placeholder" id="captchaPlaceholder">
+                <div class="spinner"></div>
+                <span>點擊載入驗證碼</span>
+              </div>
+              <img id="captchaImg" class="captcha-img" src="" alt="驗證碼" style="display:none" />
+            </div>
+
+            <!-- 驗證碼輸入 -->
+            <div class="captcha-input-area">
+              <div class="captcha-input-row">
+                <input
+                  type="text"
+                  id="captchaInput"
+                  class="form-input captcha-input"
+                  placeholder="輸入圖片中的5位碼"
+                  maxlength="5"
+                  autocomplete="off"
+                />
+                <button class="icon-btn refresh-btn" id="refreshCaptcha" title="換一張驗證碼">
+                  🔄
+                </button>
+              </div>
+
+              <!-- OCR 結果提示 -->
+              <div class="ocr-hint" id="ocrHint" style="display:none">
+                <span class="ocr-label">🤖 AI 識別：</span>
+                <span class="ocr-value" id="ocrValue"></span>
+                <button class="ocr-apply-btn" id="ocrApply">套用</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 交易類型 -->
+        <div class="form-group" style="display:none">
+          <label class="form-label">交易類型</label>
+          <div class="radio-group">
+            <label class="radio-label active" id="radioNormalLabel">
+              <input type="radio" name="txType" value="normal" checked id="radioNormal" />
+              <span class="radio-custom"></span>
+              一般交易
+            </label>
+            <label class="radio-label" id="radioBlockLabel">
+              <input type="radio" name="txType" value="block" id="radioBlock" />
+              <span class="radio-custom"></span>
+              鉅額交易
+            </label>
+          </div>
+        </div>
+
+        <!-- 查詢按鈕 -->
+        <button class="query-btn" id="queryBtn" disabled>
+          <span class="btn-icon">🔍</span>
+          <span class="btn-text">開始查詢</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 結果區域 -->
+    <section class="result-section" id="resultSection" style="display:none">
+      <!-- 結果標題 -->
+      <div class="result-header glass-card">
+        <div class="result-meta">
+          <div class="result-stock-badge" id="resultStockBadge">--</div>
+          <div class="result-info">
+            <div class="result-title" id="resultTitle">--</div>
+            <div class="result-date" id="resultDate">--</div>
+            <div class="result-source" id="resultSource">資料來源：TWSE 券商買賣證券日報表 (公開資料) · 驗證碼由本 lab 辨識器自動辨識</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 統計卡片區域 -->
+      <div class="stat-summary-grid" id="statSummaryGrid">
+        <!-- 動態生成四個統計卡片 -->
+      </div>
+
+      <!-- 分頁切換 -->
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="dashboard">📊 主力看板</button>
+        <button class="tab-btn" data-tab="detail">📋 明細表格</button>
+      </div>
+
+      <!-- 主力看板看板容器 -->
+      <div class="dashboard-wrapper" id="dashboardWrapper">
+        <!-- 動態生成左右雙欄 Top 20 -->
+      </div>
+
+      <!-- 表格容器 -->
+      <div class="table-wrapper glass-card" id="detailTableWrapper" style="display:none">
+        <div class="table-toolbar">
+          <input type="text" class="table-search" id="tableSearch" placeholder="搜尋券商..." />
+          <button class="export-btn" id="exportBtn">📥 匯出 CSV</button>
+        </div>
+        <div class="table-scroll" id="tableContainer">
+          <!-- 動態生成明細表格 -->
+        </div>
+        <div class="table-empty" id="tableEmpty" style="display:none">
+          <div class="empty-icon">📭</div>
+          <div>查無符合條件的資料</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 錯誤訊息 -->
+    <div class="toast-container" id="toastContainer"></div>
+  </main>
+
+  <!-- Loading 遮罩 -->
+  <div class="loading-overlay" id="loadingOverlay" style="display:none">
+    <div class="loading-card">
+      <div class="loading-spinner"></div>
+      <div class="loading-text" id="loadingText">查詢中...</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
