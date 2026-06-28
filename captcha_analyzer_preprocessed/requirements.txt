@@ -1,0 +1,5 @@
+ddddocr
+requests
+beautifulsoup4
+lxml
+pillow
